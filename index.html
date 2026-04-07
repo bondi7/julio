@@ -166,6 +166,12 @@ h1 em{font-family:'Fraunces',serif;font-style:italic;font-weight:300;letter-spac
 .bars i:nth-child(5){height:65%}
 
 .loading{color:var(--dim);font-size:11px;letter-spacing:.18em;text-transform:uppercase}
+.fav{position:absolute;top:10px;right:10px;background:none;border:none;color:var(--dim);font-size:18px;cursor:pointer;z-index:3;transition:color .2s,transform .2s}
+.fav:hover{transform:scale(1.2)}
+.fav.on{color:var(--sun);text-shadow:0 0 12px var(--sun)}
+.country{font-size:9px;letter-spacing:.2em;color:var(--dim);margin-top:4px}
+#search:focus,#region:focus{border-color:var(--cool)}
+.empty{grid-column:1/-1;text-align:center;padding:40px;color:var(--dim);font-size:11px;letter-spacing:.2em;text-transform:uppercase}
 
 footer{
   margin-top:60px;padding-top:24px;border-top:1px solid var(--line);
@@ -211,6 +217,17 @@ footer b{color:var(--ink);font-weight:500}
     </div>
   </header>
 
+  <div class="controls" style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:18px">
+    <input id="search" type="text" placeholder="BUSCAR CIUDAD / ESTADO / PAÍS…"
+      style="flex:1;min-width:220px;background:rgba(20,20,28,.8);border:1px solid var(--line);color:var(--ink);padding:12px 16px;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.15em;text-transform:uppercase;outline:none"/>
+    <select id="region" style="background:rgba(20,20,28,.8);border:1px solid var(--line);color:var(--ink);padding:12px 14px;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.15em;text-transform:uppercase;outline:none">
+      <option value="all">TODAS</option>
+      <option value="fav">★ FAVORITAS</option>
+      <option value="MX">MÉXICO</option>
+      <option value="US">EE. UU.</option>
+      <option value="CA">CANADÁ</option>
+    </select>
+  </div>
   <div class="legend">
     <span><i style="background:var(--cool)"></i>Centro</span>
     <span><i style="background:var(--hot)"></i>Pacífico</span>
@@ -229,39 +246,76 @@ footer b{color:var(--ink);font-weight:500}
 
 <script>
 const CITIES = [
-  // [state, capital, lat, lon, tz, colorClass]
-  ["Aguascalientes","Aguascalientes",21.8853,-102.2916,"America/Mexico_City","c-cyan"],
-  ["Baja California","Mexicali",32.6245,-115.4523,"America/Tijuana","c-violet"],
-  ["Baja California Sur","La Paz",24.1426,-110.3128,"America/Mazatlan","c-acid"],
-  ["Campeche","Campeche",19.8301,-90.5349,"America/Mexico_City","c-sun"],
-  ["Chiapas","Tuxtla Gutiérrez",16.7569,-93.1292,"America/Mexico_City","c-sun"],
-  ["Chihuahua","Chihuahua",28.6353,-106.0889,"America/Mazatlan","c-acid"],
-  ["Ciudad de México","Ciudad de México",19.4326,-99.1332,"America/Mexico_City","c-hot"],
-  ["Coahuila","Saltillo",25.4232,-101.0053,"America/Mexico_City","c-violet"],
-  ["Colima","Colima",19.2433,-103.7247,"America/Mexico_City","c-hot"],
-  ["Durango","Durango",24.0277,-104.6532,"America/Mexico_City","c-cyan"],
-  ["Guanajuato","Guanajuato",21.0190,-101.2574,"America/Mexico_City","c-cyan"],
-  ["Guerrero","Chilpancingo",17.5506,-99.5006,"America/Mexico_City","c-hot"],
-  ["Hidalgo","Pachuca",20.1011,-98.7591,"America/Mexico_City","c-cyan"],
-  ["Jalisco","Guadalajara",20.6597,-103.3496,"America/Mexico_City","c-hot"],
-  ["México","Toluca",19.2826,-99.6557,"America/Mexico_City","c-cyan"],
-  ["Michoacán","Morelia",19.7008,-101.1844,"America/Mexico_City","c-hot"],
-  ["Morelos","Cuernavaca",18.9242,-99.2216,"America/Mexico_City","c-cyan"],
-  ["Nayarit","Tepic",21.5039,-104.8949,"America/Mazatlan","c-acid"],
-  ["Nuevo León","Monterrey",25.6866,-100.3161,"America/Mexico_City","c-violet"],
-  ["Oaxaca","Oaxaca",17.0732,-96.7266,"America/Mexico_City","c-sun"],
-  ["Puebla","Puebla",19.0414,-98.2063,"America/Mexico_City","c-cyan"],
-  ["Querétaro","Querétaro",20.5888,-100.3899,"America/Mexico_City","c-cyan"],
-  ["Quintana Roo","Chetumal",18.5002,-88.2961,"America/Cancun","c-sun"],
-  ["San Luis Potosí","San Luis Potosí",22.1565,-100.9855,"America/Mexico_City","c-cyan"],
-  ["Sinaloa","Culiacán",24.8091,-107.3940,"America/Mazatlan","c-acid"],
-  ["Sonora","Hermosillo",29.0729,-110.9559,"America/Hermosillo","c-acid"],
-  ["Tabasco","Villahermosa",17.9892,-92.9475,"America/Mexico_City","c-sun"],
-  ["Tamaulipas","Ciudad Victoria",23.7369,-99.1411,"America/Mexico_City","c-violet"],
-  ["Tlaxcala","Tlaxcala",19.3139,-98.2404,"America/Mexico_City","c-cyan"],
-  ["Veracruz","Xalapa",19.5438,-96.9102,"America/Mexico_City","c-sun"],
-  ["Yucatán","Mérida",20.9674,-89.5926,"America/Mexico_City","c-sun"],
-  ["Zacatecas","Zacatecas",22.7709,-102.5832,"America/Mexico_City","c-cyan"],
+  // [state/region, capital/city, lat, lon, tz, colorClass, country]
+  ["Aguascalientes","Aguascalientes",21.8853,-102.2916,"America/Mexico_City","c-cyan","MX"],
+  ["Baja California","Mexicali",32.6245,-115.4523,"America/Tijuana","c-violet","MX"],
+  ["Baja California Sur","La Paz",24.1426,-110.3128,"America/Mazatlan","c-acid","MX"],
+  ["Campeche","Campeche",19.8301,-90.5349,"America/Mexico_City","c-sun","MX"],
+  ["Chiapas","Tuxtla Gutiérrez",16.7569,-93.1292,"America/Mexico_City","c-sun","MX"],
+  ["Chihuahua","Chihuahua",28.6353,-106.0889,"America/Mazatlan","c-acid","MX"],
+  ["Ciudad de México","Ciudad de México",19.4326,-99.1332,"America/Mexico_City","c-hot","MX"],
+  ["Coahuila","Saltillo",25.4232,-101.0053,"America/Mexico_City","c-violet","MX"],
+  ["Colima","Colima",19.2433,-103.7247,"America/Mexico_City","c-hot","MX"],
+  ["Durango","Durango",24.0277,-104.6532,"America/Mexico_City","c-cyan","MX"],
+  ["Guanajuato","Guanajuato",21.0190,-101.2574,"America/Mexico_City","c-cyan","MX"],
+  ["Guerrero","Chilpancingo",17.5506,-99.5006,"America/Mexico_City","c-hot","MX"],
+  ["Hidalgo","Pachuca",20.1011,-98.7591,"America/Mexico_City","c-cyan","MX"],
+  ["Jalisco","Guadalajara",20.6597,-103.3496,"America/Mexico_City","c-hot","MX"],
+  ["México","Toluca",19.2826,-99.6557,"America/Mexico_City","c-cyan","MX"],
+  ["Michoacán","Morelia",19.7008,-101.1844,"America/Mexico_City","c-hot","MX"],
+  ["Morelos","Cuernavaca",18.9242,-99.2216,"America/Mexico_City","c-cyan","MX"],
+  ["Nayarit","Tepic",21.5039,-104.8949,"America/Mazatlan","c-acid","MX"],
+  ["Nuevo León","Monterrey",25.6866,-100.3161,"America/Mexico_City","c-violet","MX"],
+  ["Oaxaca","Oaxaca",17.0732,-96.7266,"America/Mexico_City","c-sun","MX"],
+  ["Puebla","Puebla",19.0414,-98.2063,"America/Mexico_City","c-cyan","MX"],
+  ["Querétaro","Querétaro",20.5888,-100.3899,"America/Mexico_City","c-cyan","MX"],
+  ["Quintana Roo","Chetumal",18.5002,-88.2961,"America/Cancun","c-sun","MX"],
+  ["San Luis Potosí","San Luis Potosí",22.1565,-100.9855,"America/Mexico_City","c-cyan","MX"],
+  ["Sinaloa","Culiacán",24.8091,-107.3940,"America/Mazatlan","c-acid","MX"],
+  ["Sonora","Hermosillo",29.0729,-110.9559,"America/Hermosillo","c-acid","MX"],
+  ["Tabasco","Villahermosa",17.9892,-92.9475,"America/Mexico_City","c-sun","MX"],
+  ["Tamaulipas","Ciudad Victoria",23.7369,-99.1411,"America/Mexico_City","c-violet","MX"],
+  ["Tlaxcala","Tlaxcala",19.3139,-98.2404,"America/Mexico_City","c-cyan","MX"],
+  ["Veracruz","Xalapa",19.5438,-96.9102,"America/Mexico_City","c-sun","MX"],
+  ["Yucatán","Mérida",20.9674,-89.5926,"America/Mexico_City","c-sun","MX"],
+  ["Zacatecas","Zacatecas",22.7709,-102.5832,"America/Mexico_City","c-cyan","MX"],
+  // United States
+  ["New York","New York",40.7128,-74.0060,"America/New_York","c-hot","US"],
+  ["California","Los Angeles",34.0522,-118.2437,"America/Los_Angeles","c-sun","US"],
+  ["Illinois","Chicago",41.8781,-87.6298,"America/Chicago","c-cyan","US"],
+  ["Texas","Houston",29.7604,-95.3698,"America/Chicago","c-violet","US"],
+  ["Arizona","Phoenix",33.4484,-112.0740,"America/Phoenix","c-sun","US"],
+  ["Pennsylvania","Philadelphia",39.9526,-75.1652,"America/New_York","c-cyan","US"],
+  ["Texas","San Antonio",29.4241,-98.4936,"America/Chicago","c-violet","US"],
+  ["California","San Diego",32.7157,-117.1611,"America/Los_Angeles","c-acid","US"],
+  ["Texas","Dallas",32.7767,-96.7970,"America/Chicago","c-violet","US"],
+  ["California","San Francisco",37.7749,-122.4194,"America/Los_Angeles","c-cyan","US"],
+  ["Washington","Seattle",47.6062,-122.3321,"America/Los_Angeles","c-acid","US"],
+  ["Colorado","Denver",39.7392,-104.9903,"America/Denver","c-acid","US"],
+  ["Massachusetts","Boston",42.3601,-71.0589,"America/New_York","c-violet","US"],
+  ["D.C.","Washington",38.9072,-77.0369,"America/New_York","c-hot","US"],
+  ["Georgia","Atlanta",33.7490,-84.3880,"America/New_York","c-sun","US"],
+  ["Florida","Miami",25.7617,-80.1918,"America/New_York","c-hot","US"],
+  ["Nevada","Las Vegas",36.1699,-115.1398,"America/Los_Angeles","c-sun","US"],
+  ["Oregon","Portland",45.5152,-122.6784,"America/Los_Angeles","c-acid","US"],
+  ["Minnesota","Minneapolis",44.9778,-93.2650,"America/Chicago","c-cyan","US"],
+  ["Michigan","Detroit",42.3314,-83.0458,"America/Detroit","c-violet","US"],
+  ["Hawaii","Honolulu",21.3099,-157.8581,"Pacific/Honolulu","c-hot","US"],
+  ["Alaska","Anchorage",61.2181,-149.9003,"America/Anchorage","c-cyan","US"],
+  // Canada
+  ["Ontario","Toronto",43.6532,-79.3832,"America/Toronto","c-hot","CA"],
+  ["Quebec","Montréal",45.5019,-73.5674,"America/Toronto","c-violet","CA"],
+  ["British Columbia","Vancouver",49.2827,-123.1207,"America/Vancouver","c-acid","CA"],
+  ["Alberta","Calgary",51.0447,-114.0719,"America/Edmonton","c-sun","CA"],
+  ["Alberta","Edmonton",53.5461,-113.4938,"America/Edmonton","c-acid","CA"],
+  ["Ontario","Ottawa",45.4215,-75.6972,"America/Toronto","c-cyan","CA"],
+  ["Manitoba","Winnipeg",49.8951,-97.1384,"America/Winnipeg","c-cyan","CA"],
+  ["Quebec","Québec City",46.8139,-71.2080,"America/Toronto","c-violet","CA"],
+  ["Nova Scotia","Halifax",44.6488,-63.5752,"America/Halifax","c-sun","CA"],
+  ["Saskatchewan","Saskatoon",52.1332,-106.6700,"America/Regina","c-acid","CA"],
+  ["Newfoundland","St. John's",47.5615,-52.7126,"America/St_Johns","c-hot","CA"],
+  ["New Brunswick","Fredericton",45.9636,-66.6431,"America/Moncton","c-cyan","CA"],
+  ["Yukon","Whitehorse",60.7212,-135.0568,"America/Whitehorse","c-violet","CA"],
 ];
 
 // WMO weather codes -> [label, glyph]
@@ -278,39 +332,77 @@ const WMO = {
 };
 
 const grid = document.getElementById("grid");
+const search = document.getElementById("search");
+const regionSel = document.getElementById("region");
 
-// Build cards
-CITIES.forEach((c,i)=>{
-  const [state,cap,lat,lon,tz,cls] = c;
-  const el = document.createElement("article");
-  el.className = "card "+cls;
-  el.style.animationDelay = (i*22)+"ms";
-  el.style.setProperty("--mx",(15+(i*7)%70)+"%");
-  el.dataset.tz = tz;
-  el.dataset.lat = lat; el.dataset.lon = lon;
-  el.innerHTML = `
-    <div class="row1">
-      <div>
-        <div class="idx">EDO · <b>${String(i+1).padStart(2,"0")}/32</b></div>
-        <div class="state">${state}</div>
-        <div class="capital">${cap}</div>
+const FAV_KEY = "pulso32_favs";
+let favs = new Set(JSON.parse(localStorage.getItem(FAV_KEY)||"[]"));
+const saveFavs = () => localStorage.setItem(FAV_KEY, JSON.stringify([...favs]));
+const keyOf = c => c[6]+"|"+c[0]+"|"+c[1];
+
+function render(){
+  const q = search.value.trim().toLowerCase();
+  const reg = regionSel.value;
+  const COUNTRY_NAMES = {MX:"México",US:"United States",CA:"Canada"};
+  const filtered = CITIES.filter(c=>{
+    const k = keyOf(c);
+    if(reg==="fav") { if(!favs.has(k)) return false; }
+    else if(reg!=="all" && c[6]!==reg) return false;
+    if(!q) return true;
+    return (c[0]+" "+c[1]+" "+c[6]+" "+(COUNTRY_NAMES[c[6]]||"")).toLowerCase().includes(q);
+  });
+  grid.innerHTML = "";
+  if(!filtered.length){
+    grid.innerHTML = `<div class="empty">sin resultados</div>`;
+    return;
+  }
+  filtered.forEach((c,i)=>{
+    const [state,cap,lat,lon,tz,cls,country] = c;
+    const k = keyOf(c);
+    const el = document.createElement("article");
+    el.className = "card "+cls;
+    el.style.animationDelay = (i*18)+"ms";
+    el.style.setProperty("--mx",(15+(i*7)%70)+"%");
+    el.dataset.tz = tz; el.dataset.lat = lat; el.dataset.lon = lon; el.dataset.key = k;
+    el.innerHTML = `
+      <button class="fav ${favs.has(k)?"on":""}" data-fav title="Favorito">★</button>
+      <div class="row1">
+        <div>
+          <div class="idx">${country} · <b>${String(i+1).padStart(2,"0")}/${String(filtered.length).padStart(2,"0")}</b></div>
+          <div class="state">${state}</div>
+          <div class="capital">${cap}</div>
+          <div class="country">${COUNTRY_NAMES[country]||country}</div>
+        </div>
+        <div class="glyph" data-glyph>◌</div>
       </div>
-      <div class="glyph" data-glyph>◌</div>
-    </div>
-    <div class="time"><span data-hm>--:--</span><span class="sec" data-s>00</span><s data-ap></s></div>
-    <div class="meta">
-      <div>
-        <div class="temp"><span data-t>--</span><s>°C</s></div>
-        <div class="bars"><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="time"><span data-hm>--:--</span><span class="sec" data-s>00</span><s data-ap></s></div>
+      <div class="meta">
+        <div>
+          <div class="temp"><span data-t>--</span><s>°C</s></div>
+          <div class="bars"><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+        <div class="cond">
+          <b data-cond>cargando</b>
+          <span data-extra>viento — · hum —</span>
+        </div>
       </div>
-      <div class="cond">
-        <b data-cond>cargando</b>
-        <span data-extra>viento — · hum —</span>
-      </div>
-    </div>
-  `;
-  grid.appendChild(el);
-});
+    `;
+    el.querySelector("[data-fav]").addEventListener("click",(ev)=>{
+      ev.stopPropagation();
+      if(favs.has(k)) favs.delete(k); else favs.add(k);
+      saveFavs();
+      ev.currentTarget.classList.toggle("on");
+      if(regionSel.value==="fav") render();
+    });
+    grid.appendChild(el);
+  });
+  tick();
+  loadWeather();
+}
+
+let searchTimer;
+search.addEventListener("input",()=>{clearTimeout(searchTimer);searchTimer=setTimeout(render,150)});
+regionSel.addEventListener("change",render);
 
 // Clock tick
 function tick(){
@@ -328,7 +420,7 @@ function tick(){
     card.querySelector("[data-ap]").textContent = get("dayPeriod");
   });
 }
-tick(); setInterval(tick,1000);
+setInterval(tick,1000);
 
 // Weather fetch
 async function loadWeather(){
@@ -356,7 +448,8 @@ async function loadWeather(){
     document.querySelectorAll("[data-cond]").forEach(n=>n.textContent="sin señal");
   }
 }
-loadWeather(); setInterval(loadWeather, 10*60*1000);
+setInterval(loadWeather, 10*60*1000);
+render();
 </script>
 </body>
 </html>
