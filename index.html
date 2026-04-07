@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>MÉXICO // PULSO 32 — Time &amp; Weather Grid</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300;500;800&family=JetBrains+Mono:wght@300;500;700&family=Fraunces:ital,wght@1,300;1,700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#06060a;
+  --ink:#f4f3ee;
+  --dim:#7a7a86;
+  --line:#1a1a24;
+  --hot:#ff2ea6;        /* magenta */
+  --cool:#00f0ff;       /* cyan    */
+  --acid:#c8ff00;       /* lime    */
+  --sun:#ffb800;        /* amber   */
+  --violet:#7b2cff;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--ink);font-family:'JetBrains Mono',monospace;-webkit-font-smoothing:antialiased}
+body{
+  min-height:100vh;
+  background:
+    radial-gradient(1200px 700px at 85% -10%, rgba(255,46,166,.18), transparent 60%),
+    radial-gradient(900px 600px at -10% 30%, rgba(0,240,255,.14), transparent 60%),
+    radial-gradient(700px 500px at 50% 110%, rgba(123,44,255,.18), transparent 60%),
+    var(--bg);
+  overflow-x:hidden;
+}
+/* grain */
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:1;mix-blend-mode:overlay;opacity:.18;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/></filter><rect width='100%25' height='100%25' filter='url(%23n)' opacity='.7'/></svg>");
+}
+/* grid lines */
+body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:
+    linear-gradient(to right, rgba(255,255,255,.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255,255,255,.035) 1px, transparent 1px);
+  background-size:64px 64px;
+  mask-image:radial-gradient(ellipse at center, black 40%, transparent 90%);
+}
+
+main{position:relative;z-index:2;padding:36px clamp(20px,4vw,64px) 80px;max-width:1680px;margin:0 auto}
+
+/* HEADER */
+header{
+  display:grid;grid-template-columns:1fr auto;gap:32px;align-items:end;
+  padding-bottom:28px;border-bottom:1px solid var(--line);margin-bottom:36px;
+}
+.brand{display:flex;align-items:baseline;gap:18px;flex-wrap:wrap}
+.dot{width:14px;height:14px;border-radius:50%;background:var(--acid);box-shadow:0 0 24px var(--acid),0 0 4px #fff;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.85)}}
+h1{
+  font-family:'Unbounded',sans-serif;font-weight:800;letter-spacing:-.04em;
+  font-size:clamp(38px,6.4vw,92px);line-height:.85;
+  background:linear-gradient(100deg,#fff 0%,#fff 30%,var(--cool) 55%,var(--hot) 80%,var(--acid) 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  text-shadow:0 0 60px rgba(255,46,166,.15);
+}
+h1 em{font-family:'Fraunces',serif;font-style:italic;font-weight:300;letter-spacing:-.02em}
+.sub{display:flex;flex-direction:column;align-items:flex-end;gap:6px;font-size:11px;text-transform:uppercase;letter-spacing:.18em;color:var(--dim)}
+.sub b{color:var(--ink);font-weight:500}
+.ticker{
+  grid-column:1/-1;display:flex;gap:36px;overflow:hidden;
+  font-family:'Unbounded',sans-serif;font-weight:300;font-size:12px;letter-spacing:.3em;text-transform:uppercase;
+  color:var(--dim);padding-top:18px;
+  mask-image:linear-gradient(to right,transparent,black 8%,black 92%,transparent);
+}
+.ticker span{display:inline-flex;align-items:center;gap:36px;white-space:nowrap;animation:slide 60s linear infinite}
+.ticker span::after{content:"◆";color:var(--hot)}
+@keyframes slide{to{transform:translateX(-50%)}}
+
+/* LEGEND */
+.legend{
+  display:flex;flex-wrap:wrap;gap:8px 22px;margin-bottom:22px;
+  font-size:10.5px;text-transform:uppercase;letter-spacing:.18em;color:var(--dim);
+}
+.legend i{display:inline-block;width:10px;height:10px;margin-right:8px;vertical-align:middle;border-radius:2px}
+
+/* GRID */
+.grid{
+  display:grid;gap:18px;
+  grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
+}
+
+.card{
+  position:relative;padding:22px 22px 20px;border:1px solid var(--line);
+  background:linear-gradient(180deg,rgba(20,20,28,.8),rgba(8,8,14,.85));
+  backdrop-filter:blur(6px);
+  overflow:hidden;isolation:isolate;
+  transition:transform .35s ease,border-color .35s ease;
+  animation:rise .7s cubic-bezier(.2,.7,.1,1) both;
+}
+.card::before{
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:radial-gradient(600px 200px at var(--mx,30%) -20%,var(--glow,rgba(0,240,255,.22)),transparent 60%);
+  opacity:.9;transition:opacity .4s;
+}
+.card::after{
+  content:"";position:absolute;left:0;right:0;bottom:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--accent,var(--cool)),transparent);
+  opacity:.55;
+}
+.card:hover{transform:translateY(-3px);border-color:rgba(255,255,255,.18)}
+.card:hover::before{opacity:1.2}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+
+.row1{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
+.idx{
+  font-family:'Unbounded',sans-serif;font-weight:300;font-size:10px;letter-spacing:.2em;
+  color:var(--dim);
+}
+.idx b{color:var(--accent,var(--cool));font-weight:500}
+.glyph{
+  font-size:26px;line-height:1;filter:drop-shadow(0 0 14px var(--accent,var(--cool)));
+}
+
+.state{
+  font-family:'Unbounded',sans-serif;font-weight:500;font-size:11px;letter-spacing:.22em;
+  text-transform:uppercase;color:var(--ink);
+}
+.capital{
+  font-family:'Fraunces',serif;font-style:italic;font-weight:300;
+  font-size:23px;line-height:1.05;letter-spacing:-.01em;color:var(--ink);
+  margin-top:2px;
+}
+
+.time{
+  margin-top:18px;
+  font-family:'Unbounded',sans-serif;font-weight:800;font-size:38px;letter-spacing:-.04em;
+  line-height:1;color:var(--ink);
+  display:flex;align-items:baseline;gap:6px;
+  text-shadow:0 0 28px var(--accent,rgba(0,240,255,.25));
+}
+.time s{
+  text-decoration:none;font-size:13px;font-weight:300;color:var(--dim);letter-spacing:.18em;text-transform:uppercase;margin-left:4px;
+}
+.time .sec{font-size:14px;color:var(--accent,var(--cool));font-weight:500}
+
+.meta{
+  display:flex;justify-content:space-between;align-items:flex-end;margin-top:18px;gap:10px;
+  padding-top:14px;border-top:1px dashed rgba(255,255,255,.08);
+}
+.temp{
+  font-family:'Unbounded',sans-serif;font-weight:800;font-size:30px;letter-spacing:-.03em;
+  color:var(--accent,var(--cool));
+  text-shadow:0 0 22px var(--accent,rgba(0,240,255,.4));
+}
+.temp s{text-decoration:none;font-size:11px;color:var(--dim);font-weight:300;letter-spacing:.1em;margin-left:2px}
+.cond{
+  text-align:right;font-size:10px;text-transform:uppercase;letter-spacing:.16em;color:var(--dim);max-width:120px;
+}
+.cond b{display:block;color:var(--ink);font-weight:500;font-size:11px;margin-bottom:3px}
+
+.bars{display:flex;gap:3px;margin-top:10px;height:14px;align-items:flex-end}
+.bars i{display:block;width:4px;background:var(--accent,var(--cool));opacity:.55;border-radius:1px}
+.bars i:nth-child(1){height:30%}
+.bars i:nth-child(2){height:55%}
+.bars i:nth-child(3){height:80%}
+.bars i:nth-child(4){height:45%}
+.bars i:nth-child(5){height:65%}
+
+.loading{color:var(--dim);font-size:11px;letter-spacing:.18em;text-transform:uppercase}
+
+footer{
+  margin-top:60px;padding-top:24px;border-top:1px solid var(--line);
+  display:flex;justify-content:space-between;flex-wrap:wrap;gap:18px;
+  font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);
+}
+footer b{color:var(--ink);font-weight:500}
+
+/* accent assignments — distribute the palette */
+.c-cyan  {--accent:var(--cool); --glow:rgba(0,240,255,.28)}
+.c-hot   {--accent:var(--hot);  --glow:rgba(255,46,166,.28)}
+.c-acid  {--accent:var(--acid); --glow:rgba(200,255,0,.22)}
+.c-sun   {--accent:var(--sun);  --glow:rgba(255,184,0,.25)}
+.c-violet{--accent:var(--violet);--glow:rgba(123,44,255,.30)}
+
+@media (max-width:640px){
+  h1{font-size:48px}
+  .grid{grid-template-columns:1fr 1fr;gap:12px}
+  .card{padding:16px}
+  .time{font-size:30px}
+  .temp{font-size:24px}
+  .capital{font-size:18px}
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand">
+      <span class="dot"></span>
+      <h1>México<br><em>pulso&nbsp;treinta&nbsp;y&nbsp;dos</em></h1>
+    </div>
+    <div class="sub">
+      <span>Live Grid · <b id="utc">—</b> UTC</span>
+      <span>32 capitales · 4 husos horarios</span>
+      <span>Data · <b>open-meteo</b></span>
+    </div>
+    <div class="ticker">
+      <span>
+        SEÑAL EN VIVO &nbsp; · &nbsp; TIEMPO REAL &nbsp; · &nbsp; CLIMA NACIONAL &nbsp; · &nbsp; 32 ESTADOS &nbsp; · &nbsp; PULSO MEXICANO &nbsp; · &nbsp; TRANSMISIÓN CONTINUA &nbsp; · &nbsp;
+        SEÑAL EN VIVO &nbsp; · &nbsp; TIEMPO REAL &nbsp; · &nbsp; CLIMA NACIONAL &nbsp; · &nbsp; 32 ESTADOS &nbsp; · &nbsp; PULSO MEXICANO &nbsp; · &nbsp; TRANSMISIÓN CONTINUA &nbsp; · &nbsp;
+      </span>
+    </div>
+  </header>
+
+  <div class="legend">
+    <span><i style="background:var(--cool)"></i>Centro</span>
+    <span><i style="background:var(--hot)"></i>Pacífico</span>
+    <span><i style="background:var(--acid)"></i>Noroeste</span>
+    <span><i style="background:var(--sun)"></i>Sureste</span>
+    <span><i style="background:var(--violet)"></i>Frontera</span>
+  </div>
+
+  <section class="grid" id="grid"></section>
+
+  <footer>
+    <span>© <b>PULSO 32</b> · una visión electrónica del tiempo mexicano</span>
+    <span>refresh · clima cada <b>10 min</b> · reloj cada <b>1 s</b></span>
+  </footer>
+</main>
+
+<script>
+const CITIES = [
+  // [state, capital, lat, lon, tz, colorClass]
+  ["Aguascalientes","Aguascalientes",21.8853,-102.2916,"America/Mexico_City","c-cyan"],
+  ["Baja California","Mexicali",32.6245,-115.4523,"America/Tijuana","c-violet"],
+  ["Baja California Sur","La Paz",24.1426,-110.3128,"America/Mazatlan","c-acid"],
+  ["Campeche","Campeche",19.8301,-90.5349,"America/Mexico_City","c-sun"],
+  ["Chiapas","Tuxtla Gutiérrez",16.7569,-93.1292,"America/Mexico_City","c-sun"],
+  ["Chihuahua","Chihuahua",28.6353,-106.0889,"America/Mazatlan","c-acid"],
+  ["Ciudad de México","Ciudad de México",19.4326,-99.1332,"America/Mexico_City","c-hot"],
+  ["Coahuila","Saltillo",25.4232,-101.0053,"America/Mexico_City","c-violet"],
+  ["Colima","Colima",19.2433,-103.7247,"America/Mexico_City","c-hot"],
+  ["Durango","Durango",24.0277,-104.6532,"America/Mexico_City","c-cyan"],
+  ["Guanajuato","Guanajuato",21.0190,-101.2574,"America/Mexico_City","c-cyan"],
+  ["Guerrero","Chilpancingo",17.5506,-99.5006,"America/Mexico_City","c-hot"],
+  ["Hidalgo","Pachuca",20.1011,-98.7591,"America/Mexico_City","c-cyan"],
+  ["Jalisco","Guadalajara",20.6597,-103.3496,"America/Mexico_City","c-hot"],
+  ["México","Toluca",19.2826,-99.6557,"America/Mexico_City","c-cyan"],
+  ["Michoacán","Morelia",19.7008,-101.1844,"America/Mexico_City","c-hot"],
+  ["Morelos","Cuernavaca",18.9242,-99.2216,"America/Mexico_City","c-cyan"],
+  ["Nayarit","Tepic",21.5039,-104.8949,"America/Mazatlan","c-acid"],
+  ["Nuevo León","Monterrey",25.6866,-100.3161,"America/Mexico_City","c-violet"],
+  ["Oaxaca","Oaxaca",17.0732,-96.7266,"America/Mexico_City","c-sun"],
+  ["Puebla","Puebla",19.0414,-98.2063,"America/Mexico_City","c-cyan"],
+  ["Querétaro","Querétaro",20.5888,-100.3899,"America/Mexico_City","c-cyan"],
+  ["Quintana Roo","Chetumal",18.5002,-88.2961,"America/Cancun","c-sun"],
+  ["San Luis Potosí","San Luis Potosí",22.1565,-100.9855,"America/Mexico_City","c-cyan"],
+  ["Sinaloa","Culiacán",24.8091,-107.3940,"America/Mazatlan","c-acid"],
+  ["Sonora","Hermosillo",29.0729,-110.9559,"America/Hermosillo","c-acid"],
+  ["Tabasco","Villahermosa",17.9892,-92.9475,"America/Mexico_City","c-sun"],
+  ["Tamaulipas","Ciudad Victoria",23.7369,-99.1411,"America/Mexico_City","c-violet"],
+  ["Tlaxcala","Tlaxcala",19.3139,-98.2404,"America/Mexico_City","c-cyan"],
+  ["Veracruz","Xalapa",19.5438,-96.9102,"America/Mexico_City","c-sun"],
+  ["Yucatán","Mérida",20.9674,-89.5926,"America/Mexico_City","c-sun"],
+  ["Zacatecas","Zacatecas",22.7709,-102.5832,"America/Mexico_City","c-cyan"],
+];
+
+// WMO weather codes -> [label, glyph]
+const WMO = {
+  0:["Despejado","☀"],1:["Mayormente despejado","🌤"],2:["Parcialmente nublado","⛅"],3:["Nublado","☁"],
+  45:["Niebla","🌫"],48:["Niebla helada","🌫"],
+  51:["Llovizna ligera","🌦"],53:["Llovizna","🌦"],55:["Llovizna densa","🌧"],
+  61:["Lluvia ligera","🌦"],63:["Lluvia","🌧"],65:["Lluvia fuerte","🌧"],
+  66:["Lluvia helada","🌧"],67:["Lluvia helada fuerte","🌧"],
+  71:["Nieve ligera","🌨"],73:["Nieve","🌨"],75:["Nevada","❄"],77:["Granos de nieve","❄"],
+  80:["Chubascos","🌦"],81:["Chubascos","🌧"],82:["Chubascos violentos","⛈"],
+  85:["Nevada ligera","🌨"],86:["Nevada fuerte","❄"],
+  95:["Tormenta","⛈"],96:["Tormenta granizo","⛈"],99:["Tormenta severa","⛈"],
+};
+
+const grid = document.getElementById("grid");
+
+// Build cards
+CITIES.forEach((c,i)=>{
+  const [state,cap,lat,lon,tz,cls] = c;
+  const el = document.createElement("article");
+  el.className = "card "+cls;
+  el.style.animationDelay = (i*22)+"ms";
+  el.style.setProperty("--mx",(15+(i*7)%70)+"%");
+  el.dataset.tz = tz;
+  el.dataset.lat = lat; el.dataset.lon = lon;
+  el.innerHTML = `
+    <div class="row1">
+      <div>
+        <div class="idx">EDO · <b>${String(i+1).padStart(2,"0")}/32</b></div>
+        <div class="state">${state}</div>
+        <div class="capital">${cap}</div>
+      </div>
+      <div class="glyph" data-glyph>◌</div>
+    </div>
+    <div class="time"><span data-hm>--:--</span><span class="sec" data-s>00</span><s data-ap></s></div>
+    <div class="meta">
+      <div>
+        <div class="temp"><span data-t>--</span><s>°C</s></div>
+        <div class="bars"><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+      <div class="cond">
+        <b data-cond>cargando</b>
+        <span data-extra>viento — · hum —</span>
+      </div>
+    </div>
+  `;
+  grid.appendChild(el);
+});
+
+// Clock tick
+function tick(){
+  const now = new Date();
+  document.getElementById("utc").textContent =
+    now.toISOString().slice(11,19);
+  document.querySelectorAll(".card").forEach(card=>{
+    const tz = card.dataset.tz;
+    const parts = new Intl.DateTimeFormat("en-US",{
+      timeZone:tz,hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:true
+    }).formatToParts(now);
+    const get = t => (parts.find(p=>p.type===t)||{}).value||"";
+    card.querySelector("[data-hm]").textContent = get("hour")+":"+get("minute");
+    card.querySelector("[data-s]").textContent = get("second");
+    card.querySelector("[data-ap]").textContent = get("dayPeriod");
+  });
+}
+tick(); setInterval(tick,1000);
+
+// Weather fetch
+async function loadWeather(){
+  const cards = [...document.querySelectorAll(".card")];
+  // Open-Meteo supports batched lat/lon arrays
+  const lats = cards.map(c=>c.dataset.lat).join(",");
+  const lons = cards.map(c=>c.dataset.lon).join(",");
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&current=temperature_2m,weather_code,wind_speed_10m,relative_humidity_2m&timezone=auto`;
+  try{
+    const r = await fetch(url);
+    const data = await r.json();
+    const arr = Array.isArray(data) ? data : [data];
+    cards.forEach((card,i)=>{
+      const d = arr[i]; if(!d||!d.current) return;
+      const cur = d.current;
+      const code = cur.weather_code;
+      const w = WMO[code] || ["—","◌"];
+      card.querySelector("[data-glyph]").textContent = w[1];
+      card.querySelector("[data-cond]").textContent = w[0];
+      card.querySelector("[data-t]").textContent = Math.round(cur.temperature_2m);
+      card.querySelector("[data-extra]").textContent =
+        `viento ${Math.round(cur.wind_speed_10m)} km/h · hum ${Math.round(cur.relative_humidity_2m)}%`;
+    });
+  }catch(e){
+    document.querySelectorAll("[data-cond]").forEach(n=>n.textContent="sin señal");
+  }
+}
+loadWeather(); setInterval(loadWeather, 10*60*1000);
+</script>
+</body>
+</html>
